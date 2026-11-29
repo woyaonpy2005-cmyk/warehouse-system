@@ -297,11 +297,11 @@
       color: #fff;
       font-size: 11px;
       font-weight: 700;
-      padding: 3px 8px;
+      padding: 2px 7px;
       border-radius: 6px;
       white-space: nowrap;
       pointer-events: none;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.25);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
       z-index: 4;
     }
 
@@ -311,16 +311,16 @@
       background: rgba(255, 255, 255, 0.92);
       border: 1.5px solid #1e3a8a;
       color: #1e3a8a;
-      font-size: 11px;
+      font-size: 10px;
       font-weight: 700;
-      padding: 2px 7px;
-      border-radius: 6px;
+      padding: 1px 6px;
+      border-radius: 5px;
       cursor: pointer;
       white-space: nowrap;
       display: inline-flex;
       align-items: center;
       gap: 3px;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.28);
       transition: transform 0.14s, background 0.14s, color 0.14s;
       z-index: 6;
     }
@@ -342,10 +342,10 @@
     .cell-view-btn .cnt-dot {
       background: var(--primary);
       color: #fff;
-      font-size: 10px;
+      font-size: 9px;
       padding: 0 4px;
       border-radius: 999px;
-      line-height: 1.3;
+      line-height: 1.25;
     }
 
     .cell-view-btn:hover .cnt-dot {
@@ -386,9 +386,7 @@
       50% { transform: translate(-50%, -58%) scale(1.22); }
     }
 
-    /* =========================================================
-       新增：货架物品总览列表（按手绘图排版：列表 -> 左边货架(里/外) -> 右边货架(里/外) -> 地面）
-       ========================================================= */
+    /* 货架物品一览表 */
     .visual-list-section {
       background: var(--card);
       border: 1px solid var(--border);
@@ -438,19 +436,11 @@
     }
 
     /* 左右两个货架并排（左：货架里，右：货架外） */
-/* 左右两个货架并排（左：货架里，右：货架外） */
     .shelves-pair-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 24px;
       align-items: stretch;
-    }
-
-    @media (max-width: 720px) {
-      .shelves-pair-grid {
-        grid-template-columns: 1fr;
-        gap: 20px;
-      }
     }
 
     .shelf-diagram-col {
@@ -498,6 +488,32 @@
       animation: cellFlash 1s ease-in-out 3;
     }
 
+    /* 手机端取消强制拉伸与固定框高，避免文字溢出穿格 */
+    @media (max-width: 720px) {
+      .visual-list-section {
+        padding: 16px 12px 20px;
+      }
+      .shelves-pair-grid {
+        grid-template-columns: 1fr;
+        gap: 20px;
+        align-items: start;
+      }
+      .shelf-diagram-col {
+        height: auto;
+      }
+      .shelf-diagram-box {
+        flex: none;
+        height: auto;
+        overflow: visible;
+      }
+      .diagram-cell {
+        flex: none;
+        height: auto;
+        min-height: 52px;
+        align-items: flex-start;
+      }
+    }
+
     @keyframes cellFlash {
       0%, 100% { background: #fef3c7; }
       50% { background: #fde047; }
@@ -507,8 +523,9 @@
       font-size: 14px;
       font-weight: 600;
       color: #1f2937;
-      line-height: 1.5;
+      line-height: 1.55;
       word-break: break-word;
+      overflow-wrap: anywhere;
       flex: 1;
     }
 
@@ -528,7 +545,6 @@
       flex-shrink: 0;
     }
 
-    /* 货架正下方的“货架里 / 货架外”标牌 */
     .shelf-bottom-label {
       margin-top: 10px;
       border: 2px solid var(--shelf-line);
@@ -540,7 +556,6 @@
       border-radius: 5px;
     }
 
-    /* 最底部的“地面”长方框 */
     .floor-diagram-wrapper {
       margin-top: 8px;
     }
@@ -587,6 +602,7 @@
       text-align: center;
       line-height: 1.6;
       word-break: break-word;
+      overflow-wrap: anywhere;
     }
 
     .floor-items-content.empty {
@@ -695,6 +711,12 @@
       border: 1px solid #e5e7eb;
       background: #f8fafc;
       flex-shrink: 0;
+      cursor: zoom-in;
+      transition: transform 0.14s;
+    }
+
+    .item-photo:hover {
+      transform: scale(1.05);
     }
 
     .item-main {
@@ -823,6 +845,7 @@
       object-fit: cover;
       border: 1px solid #e2e8f0;
       display: none;
+      cursor: zoom-in;
     }
 
     .photo-hint {
@@ -916,6 +939,69 @@
     .btn-confirm-green:hover {
       background: var(--success-hover);
     }
+
+    /* 物品图片放大查看灯箱 */
+    .lightbox-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.85);
+      z-index: 80;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .lightbox-backdrop.open {
+      display: flex;
+    }
+
+    .lightbox-content {
+      position: relative;
+      max-width: 92vw;
+      max-height: 86vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .lightbox-content img {
+      max-width: 100%;
+      max-height: 78vh;
+      border-radius: 12px;
+      object-fit: contain;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.5);
+      background: #18181b;
+    }
+
+    .lightbox-caption {
+      color: #f9fafb;
+      font-size: 14px;
+      font-weight: 600;
+      text-align: center;
+    }
+
+    .lightbox-close {
+      position: fixed;
+      top: 18px;
+      right: 18px;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(255, 255, 255, 0.2);
+      color: #fff;
+      font-size: 20px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .lightbox-close:hover {
+      background: rgba(255, 255, 255, 0.35);
+    }
   </style>
 </head>
 <body>
@@ -934,6 +1020,9 @@
           id="searchInput"
           placeholder="搜索物品名称（例如：书、画框、纸箱、工具...）"
           autocomplete="off"
+          autocorrect="off"
+          autocapitalize="off"
+          spellcheck="false"
         />
         <button class="clear-search" id="clearSearchBtn" title="清空搜索">✕</button>
       </div>
@@ -1008,7 +1097,7 @@
       </div>
     </section>
 
-    <!-- 2. 新增：货架物品一览表（按手绘布局：列表 -> 左边货架(里/外) -> 右边货架(里/外) -> 地面） -->
+    <!-- 2. 货架物品一览表 -->
     <section class="visual-list-section">
       <div class="visual-list-header">
         <div class="visual-list-main-title">列表</div>
@@ -1019,13 +1108,11 @@
       <div class="shelf-group-block">
         <div class="group-badge-title">左边货架</div>
         <div class="shelves-pair-grid">
-          <!-- 左边第1个货架（货架里：5层） -->
           <div class="shelf-diagram-col">
             <div class="shelf-diagram-box" id="list-box-left-1"></div>
             <div class="shelf-bottom-label">货架里</div>
           </div>
 
-          <!-- 左边第2个货架（货架外：5层） -->
           <div class="shelf-diagram-col">
             <div class="shelf-diagram-box" id="list-box-left-2"></div>
             <div class="shelf-bottom-label">货架外</div>
@@ -1037,13 +1124,11 @@
       <div class="shelf-group-block">
         <div class="group-badge-title">右边货架</div>
         <div class="shelves-pair-grid">
-          <!-- 右边第1个货架（货架里：4层） -->
           <div class="shelf-diagram-col">
             <div class="shelf-diagram-box" id="list-box-right-1"></div>
             <div class="shelf-bottom-label">货架里</div>
           </div>
 
-          <!-- 右边第2个货架（货架外：6层） -->
           <div class="shelf-diagram-col">
             <div class="shelf-diagram-box" id="list-box-right-2"></div>
             <div class="shelf-bottom-label">货架外</div>
@@ -1086,7 +1171,7 @@
         <div class="form-group">
           <label class="form-label">添加照片（可选，不传则根据名字自动配图）</label>
           <label class="photo-upload-box" for="photoFileInput">
-            <img id="photoPreview" class="photo-preview" alt="预览" />
+            <img id="photoPreview" class="photo-preview" alt="预览" onclick="openLightboxFromPreview(event)" />
             <span style="font-size: 24px;" id="photoPlaceholderIcon">📷</span>
             <span class="photo-hint" id="photoHintText">点击拍照或从相册选择图片</span>
           </label>
@@ -1100,6 +1185,10 @@
             id="itemNameInput"
             class="text-input"
             placeholder="请输入名字（例如：书、胶带、画框）"
+            autocomplete="off"
+            autocorrect="off"
+            autocapitalize="off"
+            spellcheck="false"
           />
         </div>
 
@@ -1123,8 +1212,16 @@
     </div>
   </div>
 
+  <!-- 物品图片放大查看弹窗 -->
+  <div class="lightbox-backdrop" id="lightboxModal" onclick="closeLightbox(event)">
+    <button type="button" class="lightbox-close" onclick="closeLightbox()" title="关闭">✕</button>
+    <div class="lightbox-content" onclick="event.stopPropagation()">
+      <img id="lightboxImg" src="" alt="放大图片" />
+      <div class="lightbox-caption" id="lightboxCaption"></div>
+    </div>
+  </div>
+
   <script>
-    // 自动兼容图片扩展名（jpg / webp / png）
     (function setupImageLoader() {
       const img = document.getElementById('warehouseImg');
       const candidates = [
@@ -1153,7 +1250,29 @@
     let editingItemId = null;
     let uploadedPhotoBase64 = '';
 
-    // 初始化下方“列表”的 4 个货架框格结构
+    function openLightbox(src, caption = '') {
+      if (!src) return;
+      document.getElementById('lightboxImg').src = src;
+      document.getElementById('lightboxCaption').textContent = caption;
+      document.getElementById('lightboxModal').classList.add('open');
+    }
+
+    function openLightboxFromPreview(event) {
+      event.preventDefault();
+      event.stopPropagation();
+      const previewImg = document.getElementById('photoPreview');
+      if (previewImg.src && previewImg.style.display !== 'none') {
+        const nameVal = document.getElementById('itemNameInput').value.trim() || '图片预览';
+        openLightbox(previewImg.src, nameVal);
+      }
+    }
+
+    function closeLightbox(event) {
+      if (event && event.target !== document.getElementById('lightboxModal')) return;
+      document.getElementById('lightboxModal').classList.remove('open');
+      document.getElementById('lightboxImg').src = '';
+    }
+
     function initVisualShelfBoxes() {
       SHELF_CONFIGS.forEach((shelf) => {
         const container = document.getElementById(`list-box-${shelf.id}`);
@@ -1216,7 +1335,6 @@
       return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
     }
 
-    // 同步更新俯瞰图按钮角标 + 下方“列表”每一格的物品名称
     function updateAllViews() {
       const groupedItems = {};
       allItems.forEach((item) => {
@@ -1224,7 +1342,6 @@
         groupedItems[item.zoneId].push(item);
       });
 
-      // 1. 更新俯瞰图按钮角标
       document.querySelectorAll('.cell-view-btn').forEach((btn) => {
         const zId = btn.id.replace('btn-', '');
         const list = groupedItems[zId] || [];
@@ -1240,7 +1357,6 @@
         }
       });
 
-      // 2. 更新下方货架格子里的物品列表文字（如：书、笔、背包）
       document.querySelectorAll('[id^="list-text-"]').forEach((el) => {
         const zId = el.id.replace('list-text-', '');
         const list = groupedItems[zId] || [];
@@ -1297,6 +1413,8 @@
       body.innerHTML = zoneItems
         .map((item) => {
           const imgSrc = item.photo || generateAutoImageByName(item.name);
+          const encodedSrc = encodeURIComponent(imgSrc);
+          const encodedName = encodeURIComponent(item.name);
           const qtySection = item.isUnknownQty
             ? `<span class="unknown-badge">数量：未知</span>`
             : `
@@ -1309,7 +1427,13 @@
 
           return `
             <div class="item-card">
-              <img class="item-photo" src="${imgSrc}" alt="${escapeHtml(item.name)}" />
+              <img
+                class="item-photo"
+                src="${imgSrc}"
+                alt="${escapeHtml(item.name)}"
+                title="点击放大查看"
+                onclick="openLightbox(decodeURIComponent('${encodedSrc}'), decodeURIComponent('${encodedName}'))"
+              />
               <div class="item-main">
                 <div class="item-name">${escapeHtml(item.name)}</div>
                 <div class="item-qty-row">${qtySection}</div>
@@ -1391,7 +1515,7 @@
           previewImg.src = uploadedPhotoBase64;
           previewImg.style.display = 'block';
           iconEl.style.display = 'none';
-          hintEl.textContent = '点击可更换图片';
+          hintEl.textContent = '点击图片可放大，或点击框内更换图片';
         } else {
           previewImg.style.display = 'none';
           iconEl.style.display = 'block';
@@ -1466,7 +1590,7 @@
           previewImg.src = uploadedPhotoBase64;
           previewImg.style.display = 'block';
           document.getElementById('photoPlaceholderIcon').style.display = 'none';
-          document.getElementById('photoHintText').textContent = '已选择照片，点击可重新上传';
+          document.getElementById('photoHintText').textContent = '点击图片可放大，或点击框内重新上传';
         };
         img.src = event.target.result;
       };
@@ -1568,7 +1692,6 @@
 
       summaryText.textContent = `找到 ${matches.length} 条记录：`;
 
-      // 同时高亮俯瞰图上的按钮和下方列表里的对应格子
       matches.forEach((item) => {
         const btn = document.getElementById(`btn-${item.zoneId}`);
         if (btn) btn.classList.add('highlighted');
