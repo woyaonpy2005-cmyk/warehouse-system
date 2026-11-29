@@ -1,0 +1,1621 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>仓库俯瞰管理系统</title>
+  <style>
+    :root {
+      --bg: #ede7e0;
+      --card: #ffffff;
+      --border: #d6cfc7;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --danger: #dc2626;
+      --danger-hover: #b91c1c;
+      --success: #16a34a;
+      --success-hover: #15803d;
+      --highlight: #f59e0b;
+      --shelf-line: #27272a;
+      --radius: 14px;
+      --shadow: 0 8px 24px rgba(39, 39, 42, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding-bottom: 36px;
+    }
+
+    /* 顶部搜索栏 */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+    }
+
+    .topbar-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .app-title {
+      font-size: 18px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .sync-badge {
+      font-size: 12px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: #ecfdf5;
+      color: #047857;
+      font-weight: 600;
+    }
+
+    .search-box {
+      position: relative;
+      display: flex;
+      align-items: center;
+      width: 100%;
+    }
+
+    .search-box input {
+      width: 100%;
+      height: 44px;
+      padding: 0 42px 0 40px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      font-size: 15px;
+      background: #faf8f5;
+      transition: all 0.2s;
+    }
+
+    .search-box input:focus {
+      outline: none;
+      border-color: var(--primary);
+      background: #fff;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 13px;
+      color: var(--muted);
+      font-size: 16px;
+      pointer-events: none;
+    }
+
+    .clear-search {
+      position: absolute;
+      right: 10px;
+      border: none;
+      background: #e5e7eb;
+      color: #4b5563;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      font-size: 13px;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* 搜索结果提示框 */
+    .search-results {
+      max-width: 1280px;
+      margin: 12px auto 0;
+      padding: 0 16px;
+      display: none;
+    }
+
+    .search-results.active {
+      display: block;
+    }
+
+    .search-card {
+      background: #fffbeb;
+      border: 1.5px solid #fcd34d;
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      box-shadow: var(--shadow);
+    }
+
+    .search-card-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #92400e;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .search-hit-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .search-hit-item {
+      background: #fff;
+      border: 1px solid #fde68a;
+      border-radius: 8px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+      transition: transform 0.15s, border-color 0.15s;
+    }
+
+    .search-hit-item:hover {
+      border-color: var(--highlight);
+      transform: translateY(-1px);
+    }
+
+    .hit-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .hit-thumb {
+      width: 40px;
+      height: 40px;
+      border-radius: 6px;
+      object-fit: cover;
+      background: #f3f4f6;
+      flex-shrink: 0;
+    }
+
+    .hit-name {
+      font-weight: 700;
+      font-size: 15px;
+    }
+
+    .hit-loc {
+      font-size: 13px;
+      color: #b45309;
+      font-weight: 600;
+      margin-top: 2px;
+    }
+
+    .hit-go {
+      font-size: 12px;
+      background: #fef3c7;
+      color: #92400e;
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    /* 主容器 */
+    .container {
+      max-width: 1280px;
+      margin: 14px auto 0;
+      padding: 0 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* 俯瞰图卡片 */
+    .map-wrapper {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px;
+      box-shadow: var(--shadow);
+    }
+
+    .map-legend {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+      font-size: 13px;
+      color: #4b5563;
+    }
+
+    .legend-pills {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .legend-pill {
+      background: #f3f4f6;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .map-scroll-area {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      border-radius: 12px;
+      border: 1px solid #d6cfc7;
+      background: #dfd8cf;
+    }
+
+    .map-stage {
+      position: relative;
+      width: 100%;
+      min-width: 760px;
+      aspect-ratio: 16 / 9;
+      user-select: none;
+    }
+
+    .map-stage img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .shelf-tag-label {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      background: rgba(24, 24, 27, 0.85);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      white-space: nowrap;
+      pointer-events: none;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.25);
+      z-index: 4;
+    }
+
+    .cell-view-btn {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      background: rgba(255, 255, 255, 0.92);
+      border: 1.5px solid #1e3a8a;
+      color: #1e3a8a;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
+      transition: transform 0.14s, background 0.14s, color 0.14s;
+      z-index: 6;
+    }
+
+    .cell-view-btn:hover {
+      transform: translate(-50%, -50%) scale(1.12);
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+      z-index: 12;
+    }
+
+    .cell-view-btn.has-items {
+      background: #eff6ff;
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .cell-view-btn .cnt-dot {
+      background: var(--primary);
+      color: #fff;
+      font-size: 10px;
+      padding: 0 4px;
+      border-radius: 999px;
+      line-height: 1.3;
+    }
+
+    .cell-view-btn:hover .cnt-dot {
+      background: #fff;
+      color: var(--primary);
+    }
+
+    .cell-view-btn.floor-btn {
+      border-color: #92400e;
+      background: rgba(255, 251, 235, 0.95);
+      color: #92400e;
+      font-size: 12px;
+      padding: 5px 11px;
+      border-radius: 999px;
+    }
+
+    .cell-view-btn.floor-btn:hover {
+      background: #b45309;
+      border-color: #b45309;
+      color: #fff;
+    }
+
+    .cell-view-btn.floor-btn .cnt-dot {
+      background: #b45309;
+    }
+
+    .cell-view-btn.highlighted {
+      background: #facc15 !important;
+      border-color: #b45309 !important;
+      color: #111827 !important;
+      box-shadow: 0 0 0 4px rgba(250, 204, 21, 0.55), 0 4px 12px rgba(0, 0, 0, 0.35);
+      animation: btnPulse 0.85s ease-in-out infinite;
+      z-index: 15;
+    }
+
+    @keyframes btnPulse {
+      0%, 100% { transform: translate(-50%, -50%) scale(1.05); }
+      50% { transform: translate(-50%, -58%) scale(1.22); }
+    }
+
+    /* =========================================================
+       新增：货架物品总览列表（按手绘图排版：列表 -> 左边货架(里/外) -> 右边货架(里/外) -> 地面）
+       ========================================================= */
+    .visual-list-section {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px 18px 24px;
+      box-shadow: var(--shadow);
+    }
+
+    .visual-list-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 18px;
+      padding-bottom: 10px;
+      border-bottom: 2px solid #f1ece6;
+    }
+
+    .visual-list-main-title {
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: 2px;
+      color: #18181b;
+    }
+
+    .visual-list-sub {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .shelf-group-block {
+      margin-bottom: 24px;
+    }
+
+    .group-badge-title {
+      display: inline-block;
+      border: 2px solid var(--shelf-line);
+      background: #fafaf9;
+      color: #18181b;
+      font-size: 15px;
+      font-weight: 800;
+      padding: 5px 16px;
+      border-radius: 6px;
+      margin-bottom: 12px;
+      box-shadow: 2px 2px 0 var(--shelf-line);
+    }
+
+    /* 左右两个货架并排（左：货架里，右：货架外） */
+/* 左右两个货架并排（左：货架里，右：货架外） */
+    .shelves-pair-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      align-items: stretch;
+    }
+
+    @media (max-width: 720px) {
+      .shelves-pair-grid {
+        grid-template-columns: 1fr;
+        gap: 20px;
+      }
+    }
+
+    .shelf-diagram-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      height: 100%;
+    }
+
+    .shelf-diagram-box {
+      width: 100%;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      border: 2.5px solid var(--shelf-line);
+      border-radius: 6px;
+      background: #ffffff;
+      overflow: hidden;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.04);
+    }
+
+    .diagram-cell {
+      flex: 1;
+      min-height: 54px;
+      padding: 12px 14px;
+      border-bottom: 2px solid var(--shelf-line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+      transition: background 0.16s;
+    }
+
+    .diagram-cell:last-child {
+      border-bottom: none;
+    }
+
+    .diagram-cell:hover {
+      background: #f5f7ff;
+    }
+
+    .diagram-cell.highlighted {
+      background: #fef3c7 !important;
+      animation: cellFlash 1s ease-in-out 3;
+    }
+
+    @keyframes cellFlash {
+      0%, 100% { background: #fef3c7; }
+      50% { background: #fde047; }
+    }
+
+    .cell-items-text {
+      font-size: 14px;
+      font-weight: 600;
+      color: #1f2937;
+      line-height: 1.5;
+      word-break: break-word;
+      flex: 1;
+    }
+
+    .cell-items-text.empty {
+      color: #a1a1aa;
+      font-weight: 400;
+      font-size: 13px;
+    }
+
+    .cell-floor-index {
+      font-size: 11px;
+      color: #71717a;
+      background: #f4f4f5;
+      padding: 2px 7px;
+      border-radius: 4px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* 货架正下方的“货架里 / 货架外”标牌 */
+    .shelf-bottom-label {
+      margin-top: 10px;
+      border: 2px solid var(--shelf-line);
+      background: #fff;
+      color: #18181b;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 4px 20px;
+      border-radius: 5px;
+    }
+
+    /* 最底部的“地面”长方框 */
+    .floor-diagram-wrapper {
+      margin-top: 8px;
+    }
+
+    .floor-diagram-box {
+      width: 100%;
+      min-height: 82px;
+      border: 2.5px solid var(--shelf-line);
+      border-radius: 6px;
+      background: #fffdf9;
+      padding: 14px 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      cursor: pointer;
+      transition: background 0.16s;
+    }
+
+    .floor-diagram-box:hover {
+      background: #fffbeb;
+    }
+
+    .floor-diagram-box.highlighted {
+      background: #fef3c7 !important;
+      animation: cellFlash 1s ease-in-out 3;
+    }
+
+    .floor-tag-pill {
+      border: 2px solid var(--shelf-line);
+      background: #fff;
+      color: #18181b;
+      font-size: 14px;
+      font-weight: 800;
+      padding: 3px 22px;
+      border-radius: 5px;
+    }
+
+    .floor-items-content {
+      font-size: 14px;
+      font-weight: 600;
+      color: #1f2937;
+      text-align: center;
+      line-height: 1.6;
+      word-break: break-word;
+    }
+
+    .floor-items-content.empty {
+      color: #a1a1aa;
+      font-weight: 400;
+      font-size: 13px;
+    }
+
+    /* 弹窗样式 */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      z-index: 50;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: #fff;
+      width: 100%;
+      max-width: 480px;
+      max-height: 88vh;
+      border-radius: 16px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.22);
+      animation: modalIn 0.16s ease-out;
+    }
+
+    @keyframes modalIn {
+      from { opacity: 0; transform: scale(0.96); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    .modal-header {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .modal-title {
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .modal-close {
+      border: none;
+      background: #f3f4f6;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    .modal-body {
+      padding: 14px 16px;
+      overflow-y: auto;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .modal-footer {
+      padding: 12px 16px;
+      border-top: 1px solid var(--border);
+      background: #f9fafb;
+      display: flex;
+      gap: 10px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 36px 16px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .item-card {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: #fff;
+    }
+
+    .item-photo {
+      width: 60px;
+      height: 60px;
+      border-radius: 8px;
+      object-fit: cover;
+      border: 1px solid #e5e7eb;
+      background: #f8fafc;
+      flex-shrink: 0;
+    }
+
+    .item-main {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .item-name {
+      font-size: 15px;
+      font-weight: 700;
+      word-break: break-word;
+    }
+
+    .item-qty-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 6px;
+      flex-wrap: wrap;
+    }
+
+    .qty-stepper {
+      display: inline-flex;
+      align-items: center;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .qty-stepper button {
+      width: 28px;
+      height: 28px;
+      border: none;
+      background: #f3f4f6;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .qty-stepper span {
+      min-width: 34px;
+      text-align: center;
+      font-size: 14px;
+      font-weight: 600;
+      padding: 0 4px;
+    }
+
+    .unknown-badge {
+      font-size: 13px;
+      font-weight: 600;
+      color: #b45309;
+      background: #fef3c7;
+      padding: 3px 9px;
+      border-radius: 6px;
+    }
+
+    .item-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .btn-edit {
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      color: #334155;
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-del {
+      border: 1px solid #fecaca;
+      background: #fef2f2;
+      color: var(--danger);
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-full-add {
+      width: 100%;
+      height: 44px;
+      border: none;
+      border-radius: 10px;
+      background: var(--primary);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .form-label {
+      font-size: 14px;
+      font-weight: 600;
+      color: #374151;
+    }
+
+    .photo-upload-box {
+      border: 2px dashed #cbd5e1;
+      border-radius: 12px;
+      padding: 14px;
+      text-align: center;
+      cursor: pointer;
+      background: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .photo-preview {
+      width: 96px;
+      height: 96px;
+      border-radius: 10px;
+      object-fit: cover;
+      border: 1px solid #e2e8f0;
+      display: none;
+    }
+
+    .photo-hint {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .text-input {
+      height: 42px;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      padding: 0 12px;
+      font-size: 15px;
+    }
+
+    .qty-control-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .qty-btn-big {
+      width: 44px;
+      height: 44px;
+      border: 1.5px solid var(--border);
+      background: #f3f4f6;
+      border-radius: 8px;
+      font-size: 20px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .qty-btn-big:disabled,
+    .qty-number-input:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .qty-number-input {
+      flex: 1;
+      height: 44px;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      text-align: center;
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .unknown-toggle {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 4px;
+      font-size: 14px;
+      color: #92400e;
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      padding: 8px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .btn-cancel-red {
+      flex: 1;
+      height: 44px;
+      border: none;
+      border-radius: 10px;
+      background: var(--danger);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-cancel-red:hover {
+      background: var(--danger-hover);
+    }
+
+    .btn-confirm-green {
+      flex: 1;
+      height: 44px;
+      border: none;
+      border-radius: 10px;
+      background: var(--success);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-confirm-green:hover {
+      background: var(--success-hover);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 顶部搜索栏 -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="header-row">
+        <div class="app-title">📦 仓库管理系统</div>
+        <span class="sync-badge" id="syncStatus">连接中...</span>
+      </div>
+      <div class="search-box">
+        <span class="search-icon">🔍</span>
+        <input
+          type="text"
+          id="searchInput"
+          placeholder="搜索物品名称（例如：书、画框、纸箱、工具...）"
+          autocomplete="off"
+        />
+        <button class="clear-search" id="clearSearchBtn" title="清空搜索">✕</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 搜索结果提示区 -->
+  <section class="search-results" id="searchResultsBox">
+    <div class="search-card">
+      <div class="search-card-title">
+        <span id="searchSummaryText">搜索结果</span>
+        <span style="font-size:12px;font-weight:400;">点击可定位并打开查看</span>
+      </div>
+      <div class="search-hit-list" id="searchHitList"></div>
+    </div>
+  </section>
+
+  <main class="container">
+    <!-- 1. 俯瞰图主操作区 -->
+    <section class="map-wrapper">
+      <div class="map-legend">
+        <span>点击图上任意一格或地面的<strong>「查看」</strong>按钮管理物品</span>
+        <div class="legend-pills">
+          <span class="legend-pill">左1架(里)：5层</span>
+          <span class="legend-pill">左2架(外)：5层</span>
+          <span class="legend-pill">右1架(里)：4层</span>
+          <span class="legend-pill">右2架(外)：6层</span>
+        </div>
+      </div>
+
+      <div class="map-scroll-area" id="mapScrollArea">
+        <div class="map-stage" id="mapStage">
+          <img id="warehouseImg" src="./warehouse-topview.jpg" alt="仓库俯瞰图" />
+
+          <!-- 货架抬头标识 -->
+          <div class="shelf-tag-label" style="left: 38.5%; top: 15.5%;">左1架(里·5层)</div>
+          <div class="shelf-tag-label" style="left: 25.0%; top: 24.5%;">左2架(外·5层)</div>
+          <div class="shelf-tag-label" style="left: 80.5%; top: 44.5%;">右1架(里·4层)</div>
+          <div class="shelf-tag-label" style="left: 70.5%; top: 53.5%;">右2架(外·6层)</div>
+
+          <!-- 左边第 1 个货架（靠里面，从上往下 5 格） -->
+          <button type="button" class="cell-view-btn" id="btn-left-1-1" style="left: 38.5%; top: 20.5%;" onclick="openZoneModal('left-1-1')">查看</button>
+          <button type="button" class="cell-view-btn" id="btn-left-1-2" style="left: 38.5%; top: 26.8%;" onclick="openZoneModal('left-1-2')">查看</button>
+          <button type="button" class="cell-view-btn" id="btn-left-1-3" style="left: 38.5%; top: 33.2%;" onclick="openZoneModal('left-1-3')">查看</button>
+          <button type="button" class="cell-view-btn" id="btn-left-1-4" style="left: 38.5%; top: 39.6%;" onclick="openZoneModal('left-1-4')">查看</button>
+          <button type="button" class="cell-view-btn" id="btn-left-1-5" style="left: 38.5%; top: 46.0%;" onclick="openZoneModal('left-1-5')">查看</button>
+
+          <!-- 左边第 2 个货架（靠外面，从上往下 5 格） -->
+          <button type="button" class="cell-view-btn" id="btn-left-2-1" style="left: 25.0%; top: 30.0%;" onclick="openZoneModal('left-2-1')">查看</button>
+          <button type="button" class="cell-view-btn" id="btn-left-2-2" style="left: 25.0%; top: 37.5%;" onclick="openZoneModal('left-2-2')">查看</button>
+          <button type="button" class="cell-view-btn" id="btn-left-2-3" style="left: 25.0%; top: 45.0%;" onclick="openZoneModal('left-2-3')">查看</button>
+          <button type="button" class="cell-view-btn" id="btn-left-2-4" style="left: 25.0%; top: 52.5%;" onclick="openZoneModal('left-2-4')">查看</button>
+          <button type="button" class="cell-view-btn" id="btn-left-2-5" style="left: 25.0%; top: 60.0%;" onclick="openZoneModal('left-2-5')">查看</button>
+
+          <!-- 右边第 1 个货架（靠里面，从上往下 4 格） -->
+          <button type="button" class="cell-view-btn" id="btn-right-1-1" style="left: 80.5%; top: 50.5%;" onclick="openZoneModal('right-1-1')">查看</button>
+          <button type="button" class="cell-view-btn" id="btn-right-1-2" style="left: 80.5%; top: 59.0%;" onclick="openZoneModal('right-1-2')">查看</button>
+          <button type="button" class="cell-view-btn" id="btn-right-1-3" style="left: 80.5%; top: 67.5%;" onclick="openZoneModal('right-1-3')">查看</button>
+          <button type="button" class="cell-view-btn" id="btn-right-1-4" style="left: 80.5%; top: 76.0%;" onclick="openZoneModal('right-1-4')">查看</button>
+
+          <!-- 右边第 2 个货架（靠外面，从上往下 6 格） -->
+          <button type="button" class="cell-view-btn" id="btn-right-2-1" style="left: 70.5%; top: 58.5%;" onclick="openZoneModal('right-2-1')">查看</button>
+          <button type="button" class="cell-view-btn" id="btn-right-2-2" style="left: 70.5%; top: 64.5%;" onclick="openZoneModal('right-2-2')">查看</button>
+          <button type="button" class="cell-view-btn" id="btn-right-2-3" style="left: 70.5%; top: 70.5%;" onclick="openZoneModal('right-2-3')">查看</button>
+          <button type="button" class="cell-view-btn" id="btn-right-2-4" style="left: 70.5%; top: 76.5%;" onclick="openZoneModal('right-2-4')">查看</button>
+          <button type="button" class="cell-view-btn" id="btn-right-2-5" style="left: 70.5%; top: 82.5%;" onclick="openZoneModal('right-2-5')">查看</button>
+          <button type="button" class="cell-view-btn" id="btn-right-2-6" style="left: 70.5%; top: 88.5%;" onclick="openZoneModal('right-2-6')">查看</button>
+
+          <!-- 中间地面区域 -->
+          <button type="button" class="cell-view-btn floor-btn" id="btn-floor-center" style="left: 51%; top: 68%;" onclick="openZoneModal('floor-center')">查看地面</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. 新增：货架物品一览表（按手绘布局：列表 -> 左边货架(里/外) -> 右边货架(里/外) -> 地面） -->
+    <section class="visual-list-section">
+      <div class="visual-list-header">
+        <div class="visual-list-main-title">列表</div>
+        <div class="visual-list-sub">每一格实时显示存放的物品，点击任意格子可直接查看或修改</div>
+      </div>
+
+      <!-- 左边货架区 -->
+      <div class="shelf-group-block">
+        <div class="group-badge-title">左边货架</div>
+        <div class="shelves-pair-grid">
+          <!-- 左边第1个货架（货架里：5层） -->
+          <div class="shelf-diagram-col">
+            <div class="shelf-diagram-box" id="list-box-left-1"></div>
+            <div class="shelf-bottom-label">货架里</div>
+          </div>
+
+          <!-- 左边第2个货架（货架外：5层） -->
+          <div class="shelf-diagram-col">
+            <div class="shelf-diagram-box" id="list-box-left-2"></div>
+            <div class="shelf-bottom-label">货架外</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右边货架区 -->
+      <div class="shelf-group-block">
+        <div class="group-badge-title">右边货架</div>
+        <div class="shelves-pair-grid">
+          <!-- 右边第1个货架（货架里：4层） -->
+          <div class="shelf-diagram-col">
+            <div class="shelf-diagram-box" id="list-box-right-1"></div>
+            <div class="shelf-bottom-label">货架里</div>
+          </div>
+
+          <!-- 右边第2个货架（货架外：6层） -->
+          <div class="shelf-diagram-col">
+            <div class="shelf-diagram-box" id="list-box-right-2"></div>
+            <div class="shelf-bottom-label">货架外</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 底部地面区 -->
+      <div class="floor-diagram-wrapper">
+        <div class="floor-diagram-box" id="list-cell-floor-center" onclick="openZoneModal('floor-center')">
+          <div class="floor-tag-pill">地面</div>
+          <div class="floor-items-content empty" id="list-text-floor-center">暂无物品</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 查看区域物品列表弹窗 -->
+  <div class="modal-backdrop" id="listModal">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title" id="listModalTitle">位置列表</div>
+        <button class="modal-close" onclick="closeListModal()">✕</button>
+      </div>
+      <div class="modal-body" id="listModalBody"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn-full-add" onclick="openFormModal()">＋ 添加物品</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 添加 / 修改物品弹窗 -->
+  <div class="modal-backdrop" id="formModal">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title" id="formModalTitle">添加物品</div>
+        <button class="modal-close" onclick="closeFormModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">添加照片（可选，不传则根据名字自动配图）</label>
+          <label class="photo-upload-box" for="photoFileInput">
+            <img id="photoPreview" class="photo-preview" alt="预览" />
+            <span style="font-size: 24px;" id="photoPlaceholderIcon">📷</span>
+            <span class="photo-hint" id="photoHintText">点击拍照或从相册选择图片</span>
+          </label>
+          <input type="file" id="photoFileInput" accept="image/*" style="display:none;" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="itemNameInput">名字 *</label>
+          <input
+            type="text"
+            id="itemNameInput"
+            class="text-input"
+            placeholder="请输入名字（例如：书、胶带、画框）"
+          />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">数量 *</label>
+          <div class="qty-control-box">
+            <button type="button" class="qty-btn-big" id="qtyMinusBtn">−</button>
+            <input type="number" id="itemQtyInput" class="qty-number-input" value="1" min="1" />
+            <button type="button" class="qty-btn-big" id="qtyPlusBtn">＋</button>
+          </div>
+          <label class="unknown-toggle">
+            <input type="checkbox" id="unknownQtyCheckbox" />
+            <span>数量太多，设为<strong>“未知”</strong></span>
+          </label>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-cancel-red" onclick="closeFormModal()">取消</button>
+        <button type="button" class="btn-confirm-green" id="confirmSaveBtn" onclick="saveItem()">确认</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 自动兼容图片扩展名（jpg / webp / png）
+    (function setupImageLoader() {
+      const img = document.getElementById('warehouseImg');
+      const candidates = [
+        './warehouse-topview.jpg',
+        './warehouse-topview.webp',
+        './warehouse-topview.png'
+      ];
+      let idx = 0;
+      img.addEventListener('error', () => {
+        idx += 1;
+        if (idx < candidates.length) {
+          img.src = candidates[idx];
+        }
+      });
+    })();
+
+    const SHELF_CONFIGS = [
+      { id: 'left-1', layers: 5 },
+      { id: 'left-2', layers: 5 },
+      { id: 'right-1', layers: 4 },
+      { id: 'right-2', layers: 6 }
+    ];
+
+    let allItems = [];
+    let currentZoneId = null;
+    let editingItemId = null;
+    let uploadedPhotoBase64 = '';
+
+    // 初始化下方“列表”的 4 个货架框格结构
+    function initVisualShelfBoxes() {
+      SHELF_CONFIGS.forEach((shelf) => {
+        const container = document.getElementById(`list-box-${shelf.id}`);
+        if (!container) return;
+        let html = '';
+        for (let i = 1; i <= shelf.layers; i++) {
+          const zoneId = `${shelf.id}-${i}`;
+          html += `
+            <div class="diagram-cell" id="list-cell-${zoneId}" onclick="openZoneModal('${zoneId}')">
+              <div class="cell-items-text empty" id="list-text-${zoneId}">暂无物品</div>
+              <span class="cell-floor-index">第 ${i} 格</span>
+            </div>
+          `;
+        }
+        container.innerHTML = html;
+      });
+    }
+
+    function getZoneLabel(zoneId) {
+      if (zoneId === 'floor-center') {
+        return '中间地面摆放区';
+      }
+      const [side, shelfIdx, layerIdx] = zoneId.split('-');
+      const sideText = side === 'left' ? '左边' : '右边';
+      const posText = shelfIdx === '1' ? '货架里' : '货架外';
+      return `${sideText}第 ${shelfIdx} 个货架（${posText}）的第 ${layerIdx} 格（从上数到下）`;
+    }
+
+    function generateAutoImageByName(name) {
+      const n = (name || '').toLowerCase();
+      let emoji = '📦';
+      let bg = '#e0e7ff';
+      let fg = '#3730a3';
+
+      if (/书|本|册|资料|文件|手册|账/.test(n)) {
+        emoji = '📚'; bg = '#dbeafe'; fg = '#1e40af';
+      } else if (/画|框|展板|海报|kt|字画|相框/.test(n)) {
+        emoji = '🖼️'; bg = '#fef3c7'; fg = '#92400e';
+      } else if (/箱|盒|袋|包装/.test(n)) {
+        emoji = '📦'; bg = '#ffedd5'; fg = '#9a3412';
+      } else if (/工具|锤|钳|钻|螺丝|扳手|梯|机|气泵/.test(n)) {
+        emoji = '🛠️'; bg = '#e2e8f0'; fg = '#1e293b';
+      } else if (/灯|线|插排|电|电池|灯泡/.test(n)) {
+        emoji = '💡'; bg = '#fef9c3'; fg = '#854d0e';
+      } else if (/胶|剪|笔|纸|文具|尺/.test(n)) {
+        emoji = '✂️'; bg = '#fce7f3'; fg = '#9d174d';
+      } else if (/布|衣|旗|帘|毯|服/.test(n)) {
+        emoji = '🧵'; bg = '#f3e8ff'; fg = '#6b21a8';
+      }
+
+      const label = (name || '物品').slice(0, 4);
+      const svg = `
+        <svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160">
+          <rect width="160" height="160" rx="16" fill="${bg}"/>
+          <text x="80" y="84" font-size="56" text-anchor="middle" dominant-baseline="middle">${emoji}</text>
+          <text x="80" y="136" font-size="18" font-family="sans-serif" font-weight="bold" fill="${fg}" text-anchor="middle">${label}</text>
+        </svg>
+      `.trim();
+
+      return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    }
+
+    // 同步更新俯瞰图按钮角标 + 下方“列表”每一格的物品名称
+    function updateAllViews() {
+      const groupedItems = {};
+      allItems.forEach((item) => {
+        if (!groupedItems[item.zoneId]) groupedItems[item.zoneId] = [];
+        groupedItems[item.zoneId].push(item);
+      });
+
+      // 1. 更新俯瞰图按钮角标
+      document.querySelectorAll('.cell-view-btn').forEach((btn) => {
+        const zId = btn.id.replace('btn-', '');
+        const list = groupedItems[zId] || [];
+        const c = list.length;
+        const baseText = zId === 'floor-center' ? '查看地面' : '查看';
+
+        if (c > 0) {
+          btn.classList.add('has-items');
+          btn.innerHTML = `${baseText} <span class="cnt-dot">${c}</span>`;
+        } else {
+          btn.classList.remove('has-items');
+          btn.textContent = baseText;
+        }
+      });
+
+      // 2. 更新下方货架格子里的物品列表文字（如：书、笔、背包）
+      document.querySelectorAll('[id^="list-text-"]').forEach((el) => {
+        const zId = el.id.replace('list-text-', '');
+        const list = groupedItems[zId] || [];
+        if (list.length === 0) {
+          el.textContent = '暂无物品';
+          el.classList.add('empty');
+        } else {
+          el.textContent = list.map((item) => item.name).join('、');
+          el.classList.remove('empty');
+        }
+      });
+    }
+
+    async function fetchAllItems() {
+      const statusEl = document.getElementById('syncStatus');
+      try {
+        const res = await fetch('/api/items');
+        if (!res.ok) throw new Error('API error');
+        allItems = await res.json();
+        updateAllViews();
+        if (currentZoneId) renderZoneItems();
+        handleSearch();
+        statusEl.textContent = '已同步云端';
+        statusEl.style.background = '#ecfdf5';
+        statusEl.style.color = '#047857';
+      } catch (err) {
+        statusEl.textContent = '连接异常';
+        statusEl.style.background = '#fef2f2';
+        statusEl.style.color = '#dc2626';
+      }
+    }
+
+    function openZoneModal(zoneId) {
+      currentZoneId = zoneId;
+      document.getElementById('listModalTitle').textContent = getZoneLabel(zoneId);
+      renderZoneItems();
+      document.getElementById('listModal').classList.add('open');
+    }
+
+    function closeListModal() {
+      document.getElementById('listModal').classList.remove('open');
+      currentZoneId = null;
+    }
+
+    function renderZoneItems() {
+      const body = document.getElementById('listModalBody');
+      const zoneItems = allItems.filter((item) => item.zoneId === currentZoneId);
+
+      if (zoneItems.length === 0) {
+        body.innerHTML = `<div class="empty-state">这一格目前还是空的<br>点击下方「添加物品」录入</div>`;
+        return;
+      }
+
+      body.innerHTML = zoneItems
+        .map((item) => {
+          const imgSrc = item.photo || generateAutoImageByName(item.name);
+          const qtySection = item.isUnknownQty
+            ? `<span class="unknown-badge">数量：未知</span>`
+            : `
+              <div class="qty-stepper">
+                <button type="button" onclick="changeItemQty('${item._id}', -1)">−</button>
+                <span>${item.quantity}</span>
+                <button type="button" onclick="changeItemQty('${item._id}', 1)">＋</button>
+              </div>
+            `;
+
+          return `
+            <div class="item-card">
+              <img class="item-photo" src="${imgSrc}" alt="${escapeHtml(item.name)}" />
+              <div class="item-main">
+                <div class="item-name">${escapeHtml(item.name)}</div>
+                <div class="item-qty-row">${qtySection}</div>
+              </div>
+              <div class="item-actions">
+                <button type="button" class="btn-edit" onclick="openFormModal('${item._id}')">修改</button>
+                <button type="button" class="btn-del" onclick="deleteItem('${item._id}')">删除</button>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    async function changeItemQty(itemId, delta) {
+      const target = allItems.find((i) => i._id === itemId);
+      if (!target || target.isUnknownQty) return;
+
+      const nextQty = target.quantity + delta;
+      if (nextQty <= 0) {
+        const ok = confirm(`「${target.name}」数量即将变为 0，是否删除该物品？`);
+        if (ok) await deleteItem(itemId, true);
+        return;
+      }
+
+      try {
+        const res = await fetch(`/api/items/${itemId}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ quantity: nextQty })
+        });
+        if (!res.ok) throw new Error();
+        await fetchAllItems();
+      } catch {
+        alert('更新数量失败，请重试');
+      }
+    }
+
+    async function deleteItem(itemId, skipConfirm = false) {
+      const target = allItems.find((i) => i._id === itemId);
+      if (!target) return;
+
+      if (!skipConfirm) {
+        const ok = confirm(`确定要删除「${target.name}」吗？`);
+        if (!ok) return;
+      }
+
+      try {
+        const res = await fetch(`/api/items/${itemId}`, { method: 'DELETE' });
+        if (!res.ok) throw new Error();
+        await fetchAllItems();
+      } catch {
+        alert('删除失败，请重试');
+      }
+    }
+
+    function openFormModal(itemId = null) {
+      editingItemId = itemId;
+      const titleEl = document.getElementById('formModalTitle');
+      const nameInput = document.getElementById('itemNameInput');
+      const qtyInput = document.getElementById('itemQtyInput');
+      const unknownCb = document.getElementById('unknownQtyCheckbox');
+      const previewImg = document.getElementById('photoPreview');
+      const iconEl = document.getElementById('photoPlaceholderIcon');
+      const hintEl = document.getElementById('photoHintText');
+
+      document.getElementById('photoFileInput').value = '';
+
+      if (itemId) {
+        const item = allItems.find((i) => i._id === itemId);
+        if (!item) return;
+        titleEl.textContent = '修改物品';
+        nameInput.value = item.name;
+        qtyInput.value = item.quantity || 1;
+        unknownCb.checked = Boolean(item.isUnknownQty);
+        uploadedPhotoBase64 = item.photo || '';
+
+        if (uploadedPhotoBase64) {
+          previewImg.src = uploadedPhotoBase64;
+          previewImg.style.display = 'block';
+          iconEl.style.display = 'none';
+          hintEl.textContent = '点击可更换图片';
+        } else {
+          previewImg.style.display = 'none';
+          iconEl.style.display = 'block';
+          hintEl.textContent = '当前使用自动配图，点击可上传新图片';
+        }
+      } else {
+        titleEl.textContent = '添加物品';
+        nameInput.value = '';
+        qtyInput.value = 1;
+        unknownCb.checked = false;
+        uploadedPhotoBase64 = '';
+        previewImg.style.display = 'none';
+        iconEl.style.display = 'block';
+        hintEl.textContent = '点击拍照或从相册选择图片';
+      }
+
+      syncUnknownQtyState();
+      document.getElementById('formModal').classList.add('open');
+    }
+
+    function closeFormModal() {
+      document.getElementById('formModal').classList.remove('open');
+      editingItemId = null;
+    }
+
+    function syncUnknownQtyState() {
+      const isUnknown = document.getElementById('unknownQtyCheckbox').checked;
+      document.getElementById('itemQtyInput').disabled = isUnknown;
+      document.getElementById('qtyMinusBtn').disabled = isUnknown;
+      document.getElementById('qtyPlusBtn').disabled = isUnknown;
+    }
+
+    document.getElementById('unknownQtyCheckbox').addEventListener('change', syncUnknownQtyState);
+
+    document.getElementById('qtyMinusBtn').addEventListener('click', () => {
+      const input = document.getElementById('itemQtyInput');
+      input.value = Math.max(1, (parseInt(input.value, 10) || 1) - 1);
+    });
+
+    document.getElementById('qtyPlusBtn').addEventListener('click', () => {
+      const input = document.getElementById('itemQtyInput');
+      input.value = (parseInt(input.value, 10) || 1) + 1;
+    });
+
+    document.getElementById('photoFileInput').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const maxSize = 600;
+          let width = img.width;
+          let height = img.height;
+
+          if (width > height && width > maxSize) {
+            height = Math.round((height * maxSize) / width);
+            width = maxSize;
+          } else if (height > maxSize) {
+            width = Math.round((width * maxSize) / height);
+            height = maxSize;
+          }
+
+          canvas.width = width;
+          canvas.height = height;
+          canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+
+          uploadedPhotoBase64 = canvas.toDataURL('image/jpeg', 0.78);
+          const previewImg = document.getElementById('photoPreview');
+          previewImg.src = uploadedPhotoBase64;
+          previewImg.style.display = 'block';
+          document.getElementById('photoPlaceholderIcon').style.display = 'none';
+          document.getElementById('photoHintText').textContent = '已选择照片，点击可重新上传';
+        };
+        img.src = event.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    async function saveItem() {
+      const name = document.getElementById('itemNameInput').value.trim();
+      const isUnknownQty = document.getElementById('unknownQtyCheckbox').checked;
+      const rawQty = parseInt(document.getElementById('itemQtyInput').value, 10);
+
+      if (!name) {
+        alert('请输入物品名字！');
+        document.getElementById('itemNameInput').focus();
+        return;
+      }
+
+      if (!isUnknownQty && (!rawQty || rawQty < 1)) {
+        alert('数量最少为 1，或者请勾选“未知”！');
+        return;
+      }
+
+      const finalPhoto = uploadedPhotoBase64 || generateAutoImageByName(name);
+      const btn = document.getElementById('confirmSaveBtn');
+      btn.disabled = true;
+      btn.textContent = '保存中...';
+
+      try {
+        if (editingItemId) {
+          const res = await fetch(`/api/items/${editingItemId}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              name,
+              quantity: isUnknownQty ? 1 : rawQty,
+              isUnknownQty,
+              photo: finalPhoto
+            })
+          });
+          if (!res.ok) throw new Error();
+        } else {
+          const res = await fetch('/api/items', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              zoneId: currentZoneId,
+              name,
+              quantity: isUnknownQty ? 1 : rawQty,
+              isUnknownQty,
+              photo: finalPhoto
+            })
+          });
+          if (!res.ok) throw new Error();
+        }
+
+        closeFormModal();
+        await fetchAllItems();
+      } catch {
+        alert('保存失败，请检查网络连接');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '确认';
+      }
+    }
+
+    const searchInput = document.getElementById('searchInput');
+    const clearSearchBtn = document.getElementById('clearSearchBtn');
+
+    searchInput.addEventListener('input', handleSearch);
+    clearSearchBtn.addEventListener('click', () => {
+      searchInput.value = '';
+      handleSearch();
+      searchInput.focus();
+    });
+
+    function handleSearch() {
+      const keyword = searchInput.value.trim().toLowerCase();
+      const resultsBox = document.getElementById('searchResultsBox');
+      const hitList = document.getElementById('searchHitList');
+      const summaryText = document.getElementById('searchSummaryText');
+
+      document.querySelectorAll('.highlighted').forEach((el) => el.classList.remove('highlighted'));
+
+      if (!keyword) {
+        clearSearchBtn.style.display = 'none';
+        resultsBox.classList.remove('active');
+        return;
+      }
+
+      clearSearchBtn.style.display = 'flex';
+      const matches = allItems.filter((item) => item.name.toLowerCase().includes(keyword));
+      resultsBox.classList.add('active');
+
+      if (matches.length === 0) {
+        summaryText.textContent = `未找到包含「${searchInput.value.trim()}」的物品`;
+        hitList.innerHTML = '';
+        return;
+      }
+
+      summaryText.textContent = `找到 ${matches.length} 条记录：`;
+
+      // 同时高亮俯瞰图上的按钮和下方列表里的对应格子
+      matches.forEach((item) => {
+        const btn = document.getElementById(`btn-${item.zoneId}`);
+        if (btn) btn.classList.add('highlighted');
+
+        const cell = document.getElementById(`list-cell-${item.zoneId}`);
+        if (cell) cell.classList.add('highlighted');
+      });
+
+      hitList.innerHTML = matches
+        .map((item) => {
+          const imgSrc = item.photo || generateAutoImageByName(item.name);
+          const qtyText = item.isUnknownQty ? '未知' : `${item.quantity}`;
+          const locText = getZoneLabel(item.zoneId);
+          return `
+            <div class="search-hit-item" onclick="locateAndOpen('${item.zoneId}')">
+              <div class="hit-info">
+                <img class="hit-thumb" src="${imgSrc}" alt="${escapeHtml(item.name)}" />
+                <div>
+                  <div class="hit-name">${escapeHtml(item.name)}（数量：${qtyText}）</div>
+                  <div class="hit-loc">📍 位置：${locText}</div>
+                </div>
+              </div>
+              <span class="hit-go">去查看 →</span>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    function locateAndOpen(zoneId) {
+      const btn = document.getElementById(`btn-${zoneId}`);
+      if (btn) {
+        btn.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
+      }
+      openZoneModal(zoneId);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    initVisualShelfBoxes();
+    fetchAllItems();
+  </script>
+</body>
+</html>
